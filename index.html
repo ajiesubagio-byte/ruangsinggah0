@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Ruang Singgah - Booking Kos Jam-jaman</title>
+<style>
+  body {font-family: Arial, sans-serif; margin:20px; background:#f6f9ff;}
+  h2 {background:#2563eb; color:#fff; padding:8px 12px; border-radius:8px;}
+  form, table, .filter {background:#fff; padding:12px; border-radius:10px; 
+        box-shadow:0 2px 6px rgba(0,0,0,0.1); margin-bottom:20px;}
+  input, select {padding:6px; margin:5px 0; width:100%;}
+  button {background:#2563eb; color:white; border:none; padding:8px 12px; 
+        border-radius:6px; cursor:pointer;}
+  button:hover {background:#1d4ed8;}
+  table {width:100%; border-collapse:collapse;}
+  th, td {border:1px solid #ccc; padding:8px; text-align:left;}
+  th {background:#2563eb; color:white; cursor:pointer;}
+  .flex {display:flex; flex-wrap:wrap; gap:10px;}
+  .flex > div {flex:1 1 180px;}
+</style>
+</head>
+<body>
+
+<h2>Form Booking Kamar Kos</h2>
+<form id="bookingForm">
+  <label>Nama Customer:</label><input type="text" id="namaCustomer" required>
+  <label>Nama Admin:</label><input type="text" id="namaAdmin" required>
+  <label>Nomor Kamar:</label><input type="text" id="nomorKos" required>
+  <label>Tanggal Masuk:</label><input type="date" id="tanggalMasuk" required>
+  <label>Jam Masuk:</label><input type="time" id="jamMasuk" required>
+  <label>Jam Keluar:</label><input type="time" id="jamKeluar" required>
+  <label>Metode Pembayaran:</label>
+  <select id="metodePembayaran">
+    <option>Cash</option><option>Transfer</option><option>QRIS</option>
+  </select>
+  <label>Harga (Rp):</label><input type="number" id="harga" required>
+  <button type="submit">Tambah Booking</button>
+</form>
+
+<h2>Filter & Urutkan Daftar Booking</h2>
+<div class="filter flex">
+  <div>
+    <label>Filter Admin:</label>
+    <input type="text" id="filterAdmin" placeholder="Misal: Rina">
+  </div>
+  <div>
+    <label>Filter Nomor Kos:</label>
+    <input type="text" id="filterNomor" placeholder="Misal: A1">
+  </div>
+  <div>
+    <label>Urutkan Berdasarkan:</label>
+    <select id="sortBy">
+      <option value="tanggalMasuk">Tanggal Masuk</option>
+      <option value="harga">Harga</option>
+      <option value="namaCustomer">Nama Customer</option>
+    </select>
+  </div>
+  <div>
+    <label>Arah Urutan:</label>
+    <select id="sortDir">
+      <option value="asc">Naik (A-Z)</option>
+      <option value="desc">Turun (Z-A)</option>
+    </select>
+  </div>
+  <div style="align-self:end;">
+    <button id="applyFilter">Terapkan</button>
+  </div>
+</div>
+
+<h2>Daftar Booking</h2>
+<table id="tabelBooking">
+  <thead>
+    <tr>
+      <th>Nama Customer</th><th>Admin</th><th>No. Kos</th><th>Tgl Masuk</th>
+      <th>Jam Masuk</th><th>Jam Keluar</th><th>Pembayaran</th><th>Harga</th><th>Status</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<h2>Laporan Keuangan</h2>
+<div class="filter flex">
+  <div>
+    <label>Periode Laporan:</label>
+    <select id="periode">
+      <option value="semua">Semua</option>
+      <option value="hari">Harian</option>
+      <option value="minggu">Mingguan</option>
+      <option value="bulan">Bulanan</option>
+    </select>
+  </div>
+  <div style="align-self:end;">
+    <button id="filterLaporan">Tampilkan</button>
+  </div>
+</div>
+
+<table>
+  <tr><th>Total Pendapatan</th><td id="totalPendapatan">Rp 0</td></tr>
+  <tr><th>Total Potongan (Rp25.000/Booking)</th><td id="totalPotongan">Rp 0</td></tr>
+  <tr><th>Pendapatan Bersih</th><td id="pendapatanBersih">Rp 0</td></tr>
+</table>
+
+<script>
+const scriptURL = 'https://script.google.com/macros/s/AKfycbxuxpYH4SXL7O8NyLJgDp9So7HirJztkrlXNg5m0kd2fcJol_P7q1FaAzYICqnrY5dnOQ/exec'; // Ganti dengan URL kamu
+let allBookings = [];
+
+document.getElementById('bookingForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = {
+    namaCustomer: namaCustomer.value,
+    namaAdmin: namaAdmin.value,
+    nomorKos: nomorKos.value,
+    tanggalMasuk: tanggalMasuk.value,
+    jamMasuk: jamMasuk.value,
+    jamKeluar: jamKeluar.value,
+    metodePembayaran: metodePembayaran.value,
+    harga: harga.value
+  };
+  await fetch(scriptURL, {method:'POST', mode:'no-cors', body:JSON.stringify(data)});
+  alert('Booking berhasil disimpan!');
+  e.target.reset();
+  loadData();
+});
+
+async function loadData() {
+  const res = await fetch(scriptURL + '?action=getData');
+  allBookings = await res.json();
+  applyFilterSort();
+}
+
+function applyFilterSort() {
+  const filterAdmin = document.getElementById('filterAdmin').value.toLowerCase();
+  const filterNomor = document.getElementById('filterNomor').value.toLowerCase();
+  const sortBy = document.getElementById('sortBy').value;
+  const sortDir = document.getElementById('sortDir').value;
+  
+  let data = allBookings.filter(b => 
+    (!filterAdmin || b.namaAdmin.toLowerCase().includes(filterAdmin)) &&
+    (!filterNomor || b.nomorKos.toLowerCase().includes(filterNomor))
+  );
+
+  data.sort((a,b)=>{
+    let valA = a[sortBy], valB = b[sortBy];
+    if (sortBy === 'harga') { valA = Number(valA); valB = Number(valB); }
+    if (valA < valB) return sortDir === 'asc' ? -1 : 1;
+    if (valA > valB) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  
+  tampilkanBooking(data);
+  updateLaporan(data);
+}
+
+function tampilkanBooking(bookings) {
+  const tbody = document.querySelector('#tabelBooking tbody');
+  tbody.innerHTML = '';
+  bookings.forEach(b => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${b.namaCustomer}</td>
+      <td>${b.namaAdmin}</td>
+      <td>${b.nomorKos}</td>
+      <td>${b.tanggalMasuk}</td>
+      <td>${b.jamMasuk}</td>
+      <td>${b.jamKeluar}</td>
+      <td>${b.metodePembayaran}</td>
+      <td>Rp ${Number(b.harga).toLocaleString()}</td>
+      <td>${b.status}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateLaporan(filteredData) {
+  const periode = document.getElementById('periode').value;
+  const now = new Date();
+  const filtered = filteredData.filter(b=>{
+    const tgl = new Date(b.tanggalMasuk);
+    if(periode === 'hari')
+      return tgl.toDateString() === now.toDateString();
+    if(periode === 'minggu') {
+      const diff = (now - tgl)/(1000*60*60*24);
+      return diff <= 7 && diff >= 0;
+    }
+    if(periode === 'bulan')
+      return tgl.getMonth()===now.getMonth() && tgl.getFullYear()===now.getFullYear();
+    return true;
+  });
+  
+  const total = filtered.reduce((s,b)=>s+Number(b.harga),0);
+  const potongan = filtered.length * 25000;
+  const bersih = total - potongan;
+  totalPendapatan.textContent = `Rp ${total.toLocaleString()}`;
+  totalPotongan.textContent = `Rp ${potongan.toLocaleString()}`;
+  pendapatanBersih.textContent = `Rp ${bersih.toLocaleString()}`;
+}
+
+document.getElementById('applyFilter').addEventListener('click', e => {e.preventDefault(); applyFilterSort();});
+document.getElementById('filterLaporan').addEventListener('click', e => {e.preventDefault(); applyFilterSort();});
+
+loadData();
+</script>
+</body>
+</html>
